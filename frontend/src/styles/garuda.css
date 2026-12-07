@@ -182,7 +182,7 @@ button { font: inherit; color: inherit; }
 
 /* ---------- maps ---------- */
 .map { height: 100%; width: 100%; background: #10131f; }
-.leaflet-container { font: inherit; background: #10131f; }
+.leaflet-container.map, .map .leaflet-container { font: inherit; background: #10131f; }
 .leaflet-control-attribution { background: rgba(22, 26, 46, 0.8) !important; color: var(--fog) !important; font-size: 10px; }
 .leaflet-control-attribution a { color: var(--paper) !important; }
 .map-frame { position: relative; border-radius: var(--r); overflow: hidden; border: 1px solid var(--kerb); }

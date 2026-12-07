@@ -47,7 +47,7 @@ export default function MapComponent({ me, destination, routes = [], selectedId,
       {selected &&
         selected.segments.map((s, i) =>
           tier(s.safety) === "busy" ? (
-            <Polyline key={`g${i}`} positions={s.coords} pathOptions={{ color: TIER_COLOR.busy, weight: 16, opacity: 0.18, lineCap: "round" }} />
+            <Polyline key={`g${i}`} positions={s.coords} pathOptions={{ color: TIER_COLOR.busy, weight: 16, opacity: 0.18, lineCap: "butt" }} />
           ) : null
         )}
       {selected &&
