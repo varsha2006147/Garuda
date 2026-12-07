@@ -11,26 +11,20 @@ export function distanceM(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-export function scoreColor(score10) {
-  if (score10 >= 7) return "#1d9e75";
-  if (score10 >= 4.5) return "#ffb800";
-  return "#e53935";
-}
-
 export function fmtDist(m) {
   return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 10) * 10} m`;
 }
 
-export function routeTags(r) {
-  const tags = [`${Math.round(r.busy_fraction * 100)}% busy`, `${r.open_places_nearby} open places`];
-  if (r.police_nearby) tags.push(`${r.police_nearby} police nearby`);
-  if (r.lit_fraction > 0) tags.push(`${Math.round(r.lit_fraction * 100)}% lit`);
-  if (r.label === "fastest") tags.unshift("Fastest");
-  return tags;
-}
-
-export function routeRisk(r) {
-  return r.longest_quiet_stretch_m >= 80 ? `One quiet stretch — ${Math.round(r.longest_quiet_stretch_m)} m` : null;
+/** Plain-language facts for a route card, most important first. */
+export function routeFacts(r) {
+  const facts = [
+    { text: `People around for ${Math.round(r.busy_fraction * 100)}% of the walk` },
+    { text: `${r.open_places_nearby} shops and places open on the way` },
+  ];
+  if (r.police_nearby) facts.push({ text: `Passes ${r.police_nearby} police station${r.police_nearby === 1 ? '' : 's'}` });
+  if (r.longest_quiet_stretch_m >= 80) facts.push({ text: `Longest quiet stretch is ${Math.round(r.longest_quiet_stretch_m)} m`, warn: true });
+  else facts.push({ text: 'No long quiet stretches' });
+  return facts;
 }
 
 /**
@@ -78,11 +72,21 @@ export function progressOn(route, pos) {
 }
 
 export function guidance(prog) {
-  if (!prog) return { title: "Waiting for GPS…", note: "Keep this screen open while you walk." };
-  if (prog.arrived) return { title: "You've arrived", note: "Tap ✓ to tell your contacts you reached safely." };
-  if (prog.offRouteM > 80) return { title: "You're off the safe route", note: `About ${fmtDist(prog.offRouteM)} away — head back to the green line.` };
+  if (!prog) return { title: 'Finding you on the map', note: 'Keep this screen open while you walk.' };
+  if (prog.arrived) return { title: "You're here", note: 'Tap "I\'ve reached" so your contacts know you are safe.' };
+  if (prog.offRouteM > 80) return { title: 'Head back to the lit route', note: `You are about ${fmtDist(prog.offRouteM)} off it.` };
   if (prog.quietAhead && prog.quietAhead.inM < 400)
-    return { title: "Stay on the highlighted route", note: `Quiet stretch in about ${fmtDist(prog.quietAhead.inM)} — stay alert or open Companion.` };
-  if (prog.current && prog.current.safety < 0.35) return { title: "Quiet stretch now", note: "Keep moving towards the busier street ahead." };
-  return { title: "Stay on the highlighted route", note: "Busy, open places around you." };
+    return { title: `Quiet stretch in ${fmtDist(prog.quietAhead.inM)}`, note: 'Keep a steady pace, or open Companion to have someone with you.' };
+  if (prog.current && prog.current.safety < 0.35) return { title: 'Quiet stretch now', note: 'The next busy street is just ahead.' };
+  return { title: 'Stay on the lit route', note: 'People and open places around you.' };
 }
+
+/** Three tiers the whole UI speaks in: busy (lit), some people, quiet (dark). */
+export function tier(safety) {
+  if (safety >= 0.6) return 'busy';
+  if (safety >= 0.35) return 'some';
+  return 'quiet';
+}
+
+export const TIER_COLOR = { busy: '#ffc94d', some: '#b9862f', quiet: '#5a6190' };
+export const TIER_LABEL = { busy: 'Busy, places open', some: 'Some people around', quiet: 'Quiet stretch' };

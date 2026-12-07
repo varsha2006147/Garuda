@@ -1,11 +1,16 @@
 import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useGaruda } from '../App';
-import { fmtDist, routeRisk, routeTags, scoreColor } from '../utils/journey';
+import { fmtDist, routeFacts } from '../utils/journey';
 import MapComponent from './MapComponent';
-import './RouteSelection.css';
+import RouteStrip, { StripLegend } from './RouteStrip';
 
 const LETTERS = 'ABCDE';
+
+function hourLabel(h) {
+  const suffix = h >= 12 ? 'pm' : 'am';
+  return `${h % 12 === 0 ? 12 : h % 12} ${suffix}`;
+}
 
 const RouteSelection = () => {
   const { plan, dest, position, selectedId, setSelectedId, prefs, startTrip, contacts } = useGaruda();
@@ -16,21 +21,22 @@ const RouteSelection = () => {
   if (!plan) return <Navigate to="/" replace />;
   const routes = plan.routes;
   const selected = routes.find((r) => r.id === selectedId) || routes[0];
-  const place = dest?.label?.split(',')[0] || 'Destination';
+  const selIndex = routes.indexOf(selected);
+  const place = dest?.label && dest.label !== 'Pin on the map' ? dest.label.split(',')[0] : 'Your pin';
+  const sharing = prefs.share && contacts.length > 0;
 
-  const choose = async (route) => {
-    setSelectedId(route.id);
+  const start = async () => {
     setErr('');
-    if (prefs.share && contacts.length) {
+    if (sharing) {
       setStarting(true);
       try {
         const s = await startTrip();
         if (s.sms_fallback?.length) {
-          // No SMS gateway on the server yet: hand the message to the phone's SMS app.
+          // No SMS gateway on the server yet: let the phone's own SMS app send the link.
           window.location.href = `sms:${s.sms_fallback.join(',')}?body=${encodeURIComponent(s.message)}`;
         }
       } catch (e) {
-        setErr(`Couldn't start live sharing: ${e.message}`);
+        setErr(`Live sharing didn't start: ${e.message}`);
         setStarting(false);
         return;
       }
@@ -40,99 +46,64 @@ const RouteSelection = () => {
   };
 
   return (
-    <div className="selection-container">
-      <div className="selection-header">
-        <button className="g-link" onClick={() => navigate('/')}>← Change destination</button>
-        <h1 className="destination-summary">
-          {place} · {Math.round(selected.duration_s / 60)} min walk
-        </h1>
-        <p className="g-muted">
-          Ranked for {String(plan.hour).padStart(2, '0')}:00{plan.is_night ? ' — night, so lighting counts more' : ''}.
+    <main className="screen">
+      <div className="bar">
+        <button className="back" onClick={() => navigate('/')}>Change destination</button>
+      </div>
+
+      <div style={{ display: 'grid', gap: 10 }}>
+        <h1 className="board" title={dest?.label}>{place}</h1>
+        <p className="t-quiet">
+          {routes.length} way{routes.length === 1 ? '' : 's'} to walk, ranked by how many people are around at {hourLabel(plan.hour)}.
+          {plan.is_night ? ' After dark, lit streets count for more.' : ''}
         </p>
       </div>
 
-      <div className="g-route-map">
-        <MapComponent me={position} destination={dest} routes={routes} selectedId={selected.id} fit="routes" />
+      <div className="map-frame" style={{ height: 210 }}>
+        <MapComponent me={position} destination={dest} routes={routes} selectedId={selected.id} fit="routes" bottomPad={30} />
       </div>
 
-      <div className="route-cards-list">
-        {routes.map((route, i) => {
-          const score = route.safety_score / 10;
-          const color = scoreColor(score);
-          const risk = routeRisk(route);
+      <div className="routes" aria-label="Routes">
+        {routes.map((r, i) => {
+          const on = r.id === selected.id;
           return (
-            <div
-              key={route.id}
-              className={`route-card ${selected.id === route.id ? 'selected' : ''}`}
-              onClick={() => setSelectedId(route.id)}
-            >
-              {route.label === 'safest' && <div className="recommended-badge">Recommended</div>}
-              <div className="card-top">
-                <span className="route-label">
-                  Route {LETTERS[i]} — {Math.round(route.duration_s / 60)} min · {fmtDist(route.distance_m)}
+            <button key={r.id} className="route" aria-pressed={on} onClick={() => setSelectedId(r.id)}>
+              <div className="route__head">
+                <span className={`roundel ${on ? '' : 'roundel--off'}`}>{LETTERS[i]}</span>
+                <span className="route__what">
+                  <span className="t-h2" style={{ fontSize: 18 }}>{Math.round(r.duration_s / 60)} min, {fmtDist(r.distance_m)}</span>
+                  <span className="t-small">
+                    {r.label === 'safest' ? 'Busiest route' : r.label === 'fastest' ? 'Fastest route' : 'Another way'}
+                  </span>
+                </span>
+                <span className="route__score">
+                  <b>{(r.safety_score / 10).toFixed(1)}</b>
+                  <small>out of 10</small>
                 </span>
               </div>
-
-              <div className="score-container">
-                <div className="score-bar-bg">
-                  <div className="score-bar-fill" style={{ width: `${route.safety_score}%`, backgroundColor: color }}></div>
-                </div>
-                <span className="score-number" style={{ color }}>{score.toFixed(1)}</span>
-              </div>
-
-              <div className="pill-tags">
-                {routeTags(route).map((tag) => (
-                  <span key={tag} className="pill">{tag}</span>
-                ))}
-              </div>
-
-              {risk && (
-                <div className="risk-note">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-                    <line x1="12" y1="9" x2="12" y2="13"></line>
-                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                  </svg>
-                  {risk}
-                </div>
+              <RouteStrip route={r} />
+              {on && (
+                <ul className="route__facts">
+                  {routeFacts(r).map((f) => (
+                    <li key={f.text} className={f.warn ? 'warn' : ''}>{f.text}</li>
+                  ))}
+                </ul>
               )}
-
-              {selected.id === route.id && i === 0 && route.reasons[0]?.includes('longer') && (
-                <p className="g-muted g-small">{route.reasons[0]}</p>
-              )}
-
-              <button
-                className="choose-btn"
-                disabled={starting}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  choose(route);
-                }}
-              >
-                {starting && selected.id === route.id ? 'Starting…' : prefs.share && contacts.length ? 'Choose & share live' : 'Choose route'}
-              </button>
-            </div>
+            </button>
           );
         })}
       </div>
 
-      {err && <p className="g-error">{err}</p>}
+      <StripLegend />
 
-      <div className="legend-row">
-        <div className="legend-item">
-          <span className="g-swatch" style={{ background: '#1d9e75' }} />
-          <span className="legend-label">Busy</span>
-        </div>
-        <div className="legend-item">
-          <span className="g-swatch" style={{ background: '#ffb800' }} />
-          <span className="legend-label">Some people</span>
-        </div>
-        <div className="legend-item">
-          <span className="g-swatch" style={{ background: '#e53935' }} />
-          <span className="legend-label">Quiet</span>
-        </div>
+      <div className="screen__push">
+        {err && <p className="error">{err}</p>}
+        {selIndex === 0 && selected.reasons[0]?.includes('longer') && <p className="t-small">{selected.reasons[0]}.</p>}
+        <button className="btn btn--primary" onClick={start} disabled={starting}>
+          {starting ? 'Starting your walk' : sharing ? `Walk route ${LETTERS[selIndex]} and share live` : `Walk route ${LETTERS[selIndex]}`}
+        </button>
       </div>
-    </div>
+    </main>
   );
 };
 

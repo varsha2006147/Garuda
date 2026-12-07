@@ -2,64 +2,45 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGaruda } from '../App';
 import { api } from '../services/api';
-import './EmergencyContactsSetup.css';
 
-const blank = () => ({ key: `new-${Date.now()}-${Math.random()}`, id: null, name: '', phone: '', relationship: '' });
+const RELATIONS = ['Mother', 'Father', 'Sister', 'Brother', 'Partner', 'Friend', 'Roommate'];
+const blank = () => ({ key: `new-${Date.now()}-${Math.random()}`, id: null, name: '', phone: '', relation: '' });
 
 const EmergencyContactsSetup = () => {
   const { contacts: saved, setContacts: setSaved } = useGaruda();
   const navigate = useNavigate();
-  const [contacts, setContacts] = useState(() =>
-    saved.length
-      ? saved.map((c) => ({ key: `id-${c.id}`, id: c.id, name: c.name, phone: c.phone, relationship: c.relation }))
-      : [blank()]
+  const [rows, setRows] = useState(() =>
+    saved.length ? saved.map((c) => ({ key: `id-${c.id}`, ...c })) : [blank()]
   );
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState('');
 
-  const relationships = ['Mother', 'Father', 'Partner', 'Friend', 'Sister', 'Brother'];
-
-  const addContact = () => {
-    if (contacts.length < 10) setContacts([...contacts, blank()]);
-  };
-
-  const removeContact = (key) => {
-    if (contacts.length > 1) setContacts(contacts.filter((c) => c.key !== key));
-  };
-
-  const updateContact = (key, field, value) => {
-    setContacts(contacts.map((c) => (c.key === key ? { ...c, [field]: value } : c)));
+  const update = (key, field, value) => {
+    setRows((r) => r.map((c) => (c.key === key ? { ...c, [field]: value } : c)));
     setErrors((e) => ({ ...e, [key]: null }));
   };
-
-  const getInitials = (name) => {
-    if (!name) return '?';
-    return name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2);
-  };
+  const remove = (key) => setRows((r) => r.filter((c) => c.key !== key));
 
   const save = async () => {
-    const fresh = contacts.filter((c) => !c.id && (c.name.trim() || c.phone.trim()));
+    const fresh = rows.filter((c) => !c.id && (c.name.trim() || c.phone.trim()));
     const errs = {};
     fresh.forEach((c) => {
-      if (!c.name.trim()) errs[c.key] = 'Add a name';
-      else if (c.phone.replace(/\D/g, '').length < 10) errs[c.key] = 'Enter a valid phone number';
+      if (!c.name.trim()) errs[c.key] = 'Add their name.';
+      else if (c.phone.replace(/\D/g, '').length < 10) errs[c.key] = 'Enter a 10-digit number.';
     });
     setErrors(errs);
     if (Object.keys(errs).length) return;
-    if (!fresh.length && !contacts.some((c) => c.id)) {
-      setServerError('Add at least one person — SOS needs someone to alert.');
+    if (!fresh.length && !rows.some((c) => c.id)) {
+      setServerError('Add at least one person. SOS needs someone to alert.');
       return;
     }
-
     setSaving(true);
     setServerError('');
     try {
-      const keepIds = new Set(contacts.filter((c) => c.id).map((c) => c.id));
-      await Promise.all(saved.filter((c) => !keepIds.has(c.id)).map((c) => api.deleteContact(c.id)));
-      for (const c of fresh) {
-        await api.addContact({ name: c.name.trim(), phone: c.phone, relation: c.relationship });
-      }
+      const keep = new Set(rows.filter((c) => c.id).map((c) => c.id));
+      await Promise.all(saved.filter((c) => !keep.has(c.id)).map((c) => api.deleteContact(c.id)));
+      for (const c of fresh) await api.addContact({ name: c.name.trim(), phone: c.phone, relation: c.relation });
       setSaved(await api.contacts());
       navigate('/');
     } catch (e) {
@@ -70,105 +51,65 @@ const EmergencyContactsSetup = () => {
   };
 
   return (
-    <div className="emergency-setup-container">
-      <div className="setup-header">
-        <div className="progress-track">
-          <div className="progress-fill" style={{ width: '100%' }}></div>
+    <main className="screen">
+      <div className="bar">
+        <button className="back" onClick={() => navigate(saved.length ? '/' : '/setup/profile')}>Back</button>
+        <div className="steps" style={{ flex: 1, maxWidth: 120, marginLeft: 'auto' }} aria-label="Step 2 of 2">
+          <span className="on" /><span className="on" />
         </div>
-        <div className="top-nav">
-          <div className="back-arrow" onClick={() => navigate(saved.length ? '/' : '/setup/profile')}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12"></line>
-              <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-          </div>
-          <span className="step-label">Step 2 of 2</span>
-        </div>
-        <h1 className="headline">Your emergency contacts</h1>
-        <p className="subtext">Up to 10 people. They get an SMS with your live location on SOS, when you start a trip, and if your phone goes silent.</p>
       </div>
 
-      <div className="contacts-list">
-        {contacts.map((contact) => (
-          <div key={contact.key} className="contact-card">
-            <div className="card-top-row">
-              <div className="contact-avatar-small">{getInitials(contact.name)}</div>
-              <input
-                type="text"
-                className="borderless-input"
-                placeholder="Contact name"
-                value={contact.name}
-                readOnly={Boolean(contact.id)}
-                onChange={(e) => updateContact(contact.key, 'name', e.target.value)}
-              />
-              {contacts.length > 1 && (
-                <button className="trash-btn" onClick={() => removeContact(contact.key)} aria-label="Remove contact">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="3 6 5 6 21 6"></polyline>
-                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                  </svg>
-                </button>
-              )}
-            </div>
+      <div style={{ display: 'grid', gap: 8 }}>
+        <h1 className="t-h1">Who should know?</h1>
+        <p className="t-quiet">
+          They get a text with your live location when you press SOS, start a walk, or your phone goes silent. Up to 10 people.
+        </p>
+      </div>
 
-            <div className="card-phone-row">
-              <svg className="phone-icon-small" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"></path>
-              </svg>
-              <input
-                type="tel"
-                inputMode="tel"
-                className="borderless-input"
-                placeholder="Phone number"
-                value={contact.phone}
-                readOnly={Boolean(contact.id)}
-                onChange={(e) => updateContact(contact.key, 'phone', e.target.value)}
-              />
-            </div>
-
-            {!contact.id ? (
-              <div className="relationship-row">
-                <div className="relationship-scroll">
-                  {relationships.map((rel) => (
-                    <div
-                      key={rel}
-                      className={`rel-pill ${contact.relationship === rel ? 'selected' : ''}`}
-                      onClick={() => updateContact(contact.key, 'relationship', rel)}
-                    >
-                      {rel}
-                    </div>
-                  ))}
+      <div>
+        {rows.map((c) => (
+          <section key={c.key} className="person">
+            {c.id ? (
+              <div className="person__head">
+                <span className="avatar" aria-hidden="true">{c.name.slice(0, 1).toUpperCase()}</span>
+                <div style={{ flex: 1 }}>
+                  <p className="t-h2" style={{ fontSize: 17 }}>{c.name}</p>
+                  <p className="t-small">{c.relation ? `${c.relation}, ` : ''}{c.phone}</p>
                 </div>
+                <button className="btn btn--quiet" style={{ width: 'auto' }} onClick={() => remove(c.key)}>Remove</button>
               </div>
             ) : (
-              contact.relationship && (
-                <div className="relationship-row">
-                  <div className="rel-pill selected">{contact.relationship}</div>
+              <>
+                <div className="person__head">
+                  <input className="input" placeholder="Name" aria-label="Contact name" value={c.name} onChange={(e) => update(c.key, 'name', e.target.value)} />
+                  {rows.length > 1 && (
+                    <button className="btn btn--quiet" style={{ width: 'auto' }} onClick={() => remove(c.key)}>Remove</button>
+                  )}
                 </div>
-              )
+                <input className="input" placeholder="Mobile number" aria-label="Contact mobile number" inputMode="tel" value={c.phone} onChange={(e) => update(c.key, 'phone', e.target.value)} />
+                <div className="chips" role="group" aria-label="Relationship">
+                  {RELATIONS.map((r) => (
+                    <button key={r} type="button" className="chip" aria-pressed={c.relation === r} onClick={() => update(c.key, 'relation', c.relation === r ? '' : r)}>
+                      {r}
+                    </button>
+                  ))}
+                </div>
+                {errors[c.key] && <span className="field__error">{errors[c.key]}</span>}
+              </>
             )}
-            {errors[contact.key] && <p className="max-contacts-note" style={{ color: '#e53935' }}>{errors[contact.key]}</p>}
-          </div>
+          </section>
         ))}
       </div>
 
-      {contacts.length < 10 ? (
-        <button className="add-contact-btn" onClick={addContact}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-          Add another contact
-        </button>
-      ) : (
-        <p className="max-contacts-note">Maximum 10 contacts added</p>
+      {rows.length < 10 && (
+        <button className="btn add" onClick={() => setRows((r) => [...r, blank()])}>Add another person</button>
       )}
 
-      {serverError && <p className="max-contacts-note" style={{ color: '#e53935' }}>{serverError}</p>}
-      <button className="save-continue-btn" onClick={save} disabled={saving}>
-        {saving ? 'Saving…' : 'Save & Continue'}
-      </button>
-    </div>
+      <div className="screen__push">
+        {serverError && <p className="error">{serverError}</p>}
+        <button className="btn btn--primary" onClick={save} disabled={saving}>{saving ? 'Saving' : 'Save contacts'}</button>
+      </div>
+    </main>
   );
 };
 

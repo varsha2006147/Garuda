@@ -1,39 +1,29 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getToken } from '../services/api';
-import './SplashScreen.css';
 
 const SplashScreen = () => {
   const navigate = useNavigate();
-  const onActivate = () => navigate(getToken() ? '/' : '/onboarding');
-
   return (
-    <div className="splash-container">
-      <div className="splash-content">
-        <div className="shield-wrapper">
-          <div className="pulse-ring"></div>
-          <svg
-            className="shield-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-          </svg>
-        </div>
-        <h1 className="app-name">GARUDA</h1>
-        <p className="subline">Night Safety Companion</p>
+    <main className="screen welcome">
+      <div style={{ paddingTop: 56, textAlign: 'center' }}>
+        <div className="lamp" aria-hidden="true" />
+        <h1 className="board board--xl">Garuda</h1>
       </div>
-      <div className="splash-footer">
-        <button className="activate-btn" onClick={onActivate}>
-          Activate Night Mode
+
+      <div style={{ display: 'grid', gap: 12 }}>
+        <p className="t-display" style={{ fontSize: 36 }}>Walk the lit way home.</p>
+        <p className="t-quiet">
+          Routes through the busiest streets in Bengaluru, with the people you trust one press away.
+        </p>
+      </div>
+
+      <div className="screen__push">
+        <button className="btn btn--primary" onClick={() => navigate(getToken() ? '/' : '/onboarding')}>
+          {getToken() ? 'Plan my walk' : 'Get started'}
         </button>
-        <p className="footer-text">Busiest-route maps · Real SOS · Live location</p>
       </div>
-    </div>
+    </main>
   );
 };
 

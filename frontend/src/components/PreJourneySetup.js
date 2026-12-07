@@ -4,10 +4,27 @@ import { useGaruda } from '../App';
 import { api } from '../services/api';
 import MapComponent from './MapComponent';
 import SOSButton from './SOSButton';
-import './PreJourneySetup.css';
 
+const PeopleIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
+    <path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+  </svg>
+);
+const PinIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" />
+  </svg>
+);
+
+function splitLabel(label) {
+  const [head, ...rest] = label.split(',');
+  return { head: head.trim(), rest: rest.slice(0, 2).join(',').trim() };
+}
+
+/** Home: where are you walking tonight? */
 const PreJourneySetup = () => {
-  const { user, contacts, position, active, dest, setDest, setPlan, setSelectedId, prefs, setPrefs, triggerSOS } = useGaruda();
+  const { contacts, position, active, dest, setDest, setPlan, setSelectedId, prefs, setPrefs, triggerSOS } = useGaruda();
   const navigate = useNavigate();
   const [query, setQuery] = useState(dest?.label || '');
   const [results, setResults] = useState([]);
@@ -35,13 +52,9 @@ const PreJourneySetup = () => {
     setErr('');
   };
 
-  const onMapClick = (pt) => choose({ ...pt, label: `Dropped pin (${pt.lat.toFixed(4)}, ${pt.lng.toFixed(4)})` });
-
-  const toggleSetting = (key) => setPrefs((p) => ({ ...p, [key]: !p[key] }));
-
   const findRoutes = async () => {
-    if (!dest) return setErr('Search for a place or tap the map to set where you are going.');
-    if (!position) return setErr('Waiting for your GPS location — allow location access for Garuda.');
+    if (!dest) return setErr('Search for a place, or tap the map where you are going.');
+    if (!position) return setErr('Still waiting for your location. Allow location access for Garuda in your browser.');
     setLoading(true);
     setErr('');
     try {
@@ -57,114 +70,88 @@ const PreJourneySetup = () => {
   };
 
   return (
-    <div className="setup-container">
-      <div className="top-bar">
-        <Link to="/setup/contacts" className="back-btn" aria-label="Emergency contacts" title="Emergency contacts">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-            <circle cx="9" cy="7" r="4"></circle>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-          </svg>
-        </Link>
-        <h1>Before you leave</h1>
-        <div className="top-bar-sos">
-          <SOSButton compact onTrigger={triggerSOS} />
-        </div>
+    <main className="home">
+      <div className="home__map">
+        <MapComponent me={position} destination={dest} onMapClick={(pt) => choose({ ...pt, label: 'Pin on the map' })} />
       </div>
 
-      {active && (
-        <button className="g-banner g-banner--live" onClick={() => navigate(active.mode === 'sos' ? '/sos' : '/navigate')}>
-          {active.mode === 'sos' ? 'SOS is active — open' : 'Trip in progress — sharing live location →'}
-        </button>
-      )}
-      {!contacts.length && (
-        <Link to="/setup/contacts" className="g-banner g-banner--warn">
-          Add an emergency contact so SOS can reach someone →
-        </Link>
-      )}
+      <header className="home__top">
+        <Link to="/setup/contacts" className="icon-btn" aria-label="Emergency contacts"><PeopleIcon /></Link>
+        <span className="wordmark">Garuda</span>
+        <SOSButton compact onTrigger={triggerSOS} />
+      </header>
 
-      <div className="input-wrapper">
-        <div className="input-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-            <circle cx="12" cy="10" r="3"></circle>
-          </svg>
-        </div>
-        <input
-          type="text"
-          className="location-input"
-          placeholder="Where are you going?"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setDest(null);
-          }}
-        />
-        {results.length > 0 && (
-          <ul className="g-results">
-            {results.map((r) => (
-              <li key={`${r.lat},${r.lng}`}>
-                <button onClick={() => choose(r)}>{r.label}</button>
-              </li>
-            ))}
-          </ul>
+      <section className="sheet">
+        {active && (
+          <button className={`note ${active.mode === 'sos' ? 'note--sos' : 'note--live'}`} onClick={() => navigate(active.mode === 'sos' ? '/sos' : '/navigate')}>
+            {active.mode === 'sos' ? 'SOS is on. Open it.' : 'You are sharing a walk. Open navigation.'}
+          </button>
         )}
-      </div>
+        {!contacts.length && (
+          <Link to="/setup/contacts" className="note note--warn">Add an emergency contact so SOS can reach someone.</Link>
+        )}
 
-      <div className="map-preview">
-        <MapComponent me={position} destination={dest} onMapClick={onMapClick} />
-      </div>
+        <h1 className="t-h1">Where to tonight?</h1>
 
-      <div className="settings-card">
-        <div className="toggle-row">
-          <svg className="row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-            <circle cx="9" cy="7" r="4"></circle>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-          </svg>
-          <div className="row-content">
-            <span className="row-label">Share live location</span>
-            <span className="row-sublabel">
-              With {contacts.length} contact{contacts.length === 1 ? '' : 's'} for this trip
+        <div>
+          <label className="input-wrap">
+            <span className="input-icon"><PinIcon /></span>
+            <input
+              className="input input--icon"
+              placeholder="Metro station, PG, college…"
+              aria-label="Destination"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setDest(null);
+              }}
+            />
+          </label>
+          {results.length > 0 && (
+            <ul className="results">
+              {results.map((r) => {
+                const { head, rest } = splitLabel(r.label);
+                return (
+                  <li key={`${r.lat},${r.lng}`}>
+                    <button onClick={() => choose(r)}>{head}<small>{rest}</small></button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+
+        <div>
+          <label className="toggle">
+            <span className="toggle__text">
+              <strong>Share my live location</strong>
+              <span className="t-small">
+                {contacts.length ? `${contacts.length} contact${contacts.length === 1 ? '' : 's'} can follow this walk` : 'Add a contact first'}
+              </span>
             </span>
-          </div>
-          <label className="switch">
-            <input type="checkbox" checked={prefs.share} onChange={() => toggleSetting('share')} />
-            <span className="slider"></span>
+            <span className="switch">
+              <input type="checkbox" checked={prefs.share} onChange={() => setPrefs((p) => ({ ...p, share: !p.share }))} />
+              <span />
+            </span>
+          </label>
+          <label className="toggle">
+            <span className="toggle__text">
+              <strong>Record audio on the way</strong>
+              <span className="t-small">Saved every 15 seconds. SOS always records.</span>
+            </span>
+            <span className="switch">
+              <input type="checkbox" checked={prefs.audio} disabled={!prefs.share} onChange={() => setPrefs((p) => ({ ...p, audio: !p.audio }))} />
+              <span />
+            </span>
           </label>
         </div>
 
-        <div className="toggle-row">
-          <svg className="row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-            <line x1="12" y1="19" x2="12" y2="23"></line>
-            <line x1="8" y1="23" x2="16" y2="23"></line>
-          </svg>
-          <div className="row-content">
-            <span className="row-label">Record audio during trip</span>
-            <span className="row-sublabel">Uploaded every 15 s · SOS always records</span>
-          </div>
-          <label className="switch">
-            <input type="checkbox" checked={prefs.audio} onChange={() => toggleSetting('audio')} disabled={!prefs.share} />
-            <span className="slider"></span>
-          </label>
-        </div>
-      </div>
-
-      {err && <p className="g-error">{err}</p>}
-
-      <div className="footer-section">
-        <button className="lock-btn" onClick={findRoutes} disabled={loading}>
-          {loading ? 'Checking busy streets…' : 'Find Safest Route'}
+        {err && <p className="error">{err}</p>}
+        <button className="btn btn--primary" onClick={findRoutes} disabled={loading}>
+          {loading ? 'Checking which streets are busy' : 'Find the busiest route'}
         </button>
-        <p className="lock-note">
-          Ranked by people and open places around you right now{user?.name ? `, ${user.name.split(' ')[0]}` : ''}.
-        </p>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 };
 
