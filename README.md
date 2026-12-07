@@ -6,6 +6,10 @@ A women's safety app. It does three things:
 2. **Real SOS.** Hold the button for 1.5 s. Your emergency contacts get an SMS with a live-tracking link. You get one-tap **Call 112**, buttons to call your contacts, and audio recording that uploads in 15-second clips.
 3. **Live GPS sharing.** Contacts open a link with no app and no login, and see your location, path, battery and status update every 5 s.
 
+## Screens
+
+Splash → Onboarding → **Tell us about you** (name, number, blood group) → **Emergency contacts** → **Before you leave** (search or tap the map, share-live and audio toggles, hold-SOS in the corner) → **Route selection** (each route scored out of 10 with tags like "67% busy", "19 open places" and its longest quiet stretch) → **Live navigation** (map, your current stretch, a warning before a quiet part, status bar showing GPS, network, battery and recording) → **Companion** (reads out your progress every minute, plus one-tap calling of a contact) → **SOS** (Call 112, text all contacts, call each contact, live audio clips).
+
 ## "What if her phone is switched off?"
 
 Once a phone is off, its GPS is off too. No app can track it after that. Garuda covers the moments around a shutdown instead:

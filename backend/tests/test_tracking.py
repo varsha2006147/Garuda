@@ -128,3 +128,14 @@ def test_other_user_cannot_touch_session(client, user):
     other = client.post("/api/users", json={"name": "B", "phone": "9000000002"}).json()["token"]
     r = client.post(f"/api/sessions/{s['id']}/ping", json=BLR, headers={"Authorization": f"Bearer {other}"})
     assert r.status_code == 404
+
+
+def test_profile_extras_and_blood_group_in_sos(client):
+    r = client.post("/api/users", json={"name": "Varsha", "phone": "9845011111", "blood_group": "O\u2212",
+                                        "home_address": "Yelahanka"})
+    assert r.status_code == 201 and r.json()["blood_group"] == "O-"
+    h = {"Authorization": f"Bearer {r.json()['token']}"}
+    client.post("/api/contacts", json={"name": "Amma", "phone": "9876543210"}, headers=h)
+    msg = client.post("/api/sos", json={"start": BLR}, headers=h).json()["message"]
+    assert "Blood group: O-" in msg
+    assert client.post("/api/users", json={"name": "x", "phone": "9845011112", "blood_group": "Z"}).status_code == 422

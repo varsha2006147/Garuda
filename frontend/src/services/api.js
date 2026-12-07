@@ -22,7 +22,8 @@ export function getSavedUser() {
 export function saveSession(user) {
   try {
     localStorage.setItem(TOKEN_KEY, user.token);
-    localStorage.setItem(USER_KEY, JSON.stringify({ id: user.id, name: user.name, phone: user.phone }));
+    const { token, ...rest } = user;
+    localStorage.setItem(USER_KEY, JSON.stringify(rest));
   } catch {
     /* private mode: stays logged in only for this tab */
   }
@@ -55,7 +56,7 @@ async function request(path, { method = "GET", body, auth = true, form } = {}) {
 }
 
 export const api = {
-  register: (name, phone) => request("/api/users", { method: "POST", body: { name, phone }, auth: false }),
+  register: (profile) => request("/api/users", { method: "POST", body: profile, auth: false }),
   me: () => request("/api/me"),
   contacts: () => request("/api/contacts"),
   addContact: (c) => request("/api/contacts", { method: "POST", body: c }),

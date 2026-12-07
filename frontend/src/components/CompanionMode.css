@@ -1,0 +1,179 @@
+/* CompanionMode.css */
+
+.companion-container {
+  background-color: #0a0b0f;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 24px;
+  color: #ffffff;
+  font-family: 'Nunito', sans-serif;
+  max-width: 390px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.companion-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 40px;
+}
+
+.avatar {
+  width: 80px;
+  height: 80px;
+  background-color: #1d9e75;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  color: #ffffff;
+}
+
+.companion-name {
+  font-size: 16px;
+  font-weight: 500;
+  margin: 0;
+}
+
+.companion-status {
+  font-size: 13px;
+  color: #1d9e75;
+  margin-top: 4px;
+}
+
+.waveform {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  margin-bottom: 40px;
+}
+
+.waveform-bar {
+  width: 4px;
+  background-color: #1d9e75;
+  border-radius: 2px;
+  animation: wave 1.2s ease-in-out infinite;
+}
+
+@keyframes wave {
+  0%, 100% { height: 12px; }
+  50% { height: 28px; }
+}
+
+.waveform-bar:nth-child(1) { animation-delay: 0s; }
+.waveform-bar:nth-child(2) { animation-delay: 0.2s; }
+.waveform-bar:nth-child(3) { animation-delay: 0.4s; }
+.waveform-bar:nth-child(4) { animation-delay: 0.6s; }
+.waveform-bar:nth-child(5) { animation-delay: 0.8s; }
+
+.messages-area {
+  width: 100%;
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 40px;
+}
+
+.message-bubble {
+  background-color: #1a1d24;
+  padding: 16px;
+  border-radius: 14px;
+  border-left: 3px solid #1d9e75;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #ffffff;
+}
+
+.action-bubble {
+  background-color: #1a1d24;
+  padding: 16px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.action-text {
+  font-size: 14px;
+  margin: 0;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 12px;
+}
+
+.cm-btn {
+  flex: 1;
+  height: 44px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Nunito', sans-serif;
+  transition: opacity 0.2s;
+}
+
+.btn-outline {
+  background: transparent;
+  border: 1.5px solid #1d9e75;
+  color: #1d9e75;
+}
+
+.btn-filled {
+  background-color: #1d9e75;
+  border: none;
+  color: #ffffff;
+}
+
+.cm-btn:active {
+  opacity: 0.7;
+}
+
+.companion-controls {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  padding-bottom: 20px;
+}
+
+.control-btn {
+  border: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #ffffff;
+  transition: opacity 0.2s;
+}
+
+.btn-mic {
+  width: 48px;
+  height: 48px;
+  background-color: #3a3d44;
+}
+
+.btn-end {
+  width: 64px;
+  height: 64px;
+  background-color: #e53935;
+}
+
+.control-btn:active {
+  opacity: 0.7;
+}

@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from "react";
 
 const HOLD_MS = 1500;
 
-/** Press and hold for 1.5 s to trigger, so it can't fire from a pocket tap. */
-export default function SOSButton({ onTrigger, disabled }) {
+/**
+ * Press and hold for 1.5 s to trigger, so it can't fire from a pocket tap.
+ * size: "nav" (72px, live navigation), "compact" (top bars).
+ */
+export default function SOSButton({ onTrigger, disabled, compact }) {
   const [progress, setProgress] = useState(0);
   const start = useRef(null);
   const raf = useRef(null);
@@ -39,18 +42,19 @@ export default function SOSButton({ onTrigger, disabled }) {
 
   return (
     <button
-      className="sos-button"
+      className={`sos-hold ${compact ? "sos-hold--compact" : ""}`}
       style={{ "--p": `${progress * 360}deg` }}
       onPointerDown={down}
       onPointerUp={up}
       onPointerLeave={up}
       onPointerCancel={up}
       onContextMenu={(e) => e.preventDefault()}
-      aria-label="Hold for SOS"
+      aria-label="Press and hold for SOS"
+      title="Press and hold for SOS"
       disabled={disabled}
     >
       <span>SOS</span>
-      <small>{progress > 0 ? "keep holding" : "hold"}</small>
+      {!compact && <small>{progress > 0 ? "keep holding" : "hold"}</small>}
     </button>
   );
 }

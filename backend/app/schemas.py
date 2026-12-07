@@ -23,9 +23,22 @@ class LatLng(BaseModel):
 
 # ---- users / contacts -------------------------------------------------------
 
+BLOOD_GROUPS = ("", "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-")
+
+
 class UserCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     phone: str
+    blood_group: str = ""
+    home_address: str = Field(default="", max_length=255)
+
+    @field_validator("blood_group")
+    @classmethod
+    def _blood(cls, v: str) -> str:
+        v = v.replace("\u2212", "-").strip().upper()  # the UI uses a real minus sign
+        if v not in BLOOD_GROUPS:
+            raise ValueError("unknown blood group")
+        return v
 
     @field_validator("phone")
     @classmethod
@@ -37,6 +50,8 @@ class UserOut(BaseModel):
     id: int
     name: str
     phone: str
+    blood_group: str = ""
+    home_address: str = ""
 
 
 class UserCreated(UserOut):

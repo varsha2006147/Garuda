@@ -15,19 +15,25 @@ def register(body: UserCreate, db: Session = Depends(get_db)):
     """Register this device. Re-registering the same phone issues a new token (e.g. new phone)."""
     token = new_token()
     user = db.scalar(select(User).where(User.phone == body.phone))
-    if user:
-        user.name = body.name
-        user.token_hash = hash_token(token)
-    else:
-        user = User(name=body.name, phone=body.phone, token_hash=hash_token(token))
+    if not user:
+        user = User(phone=body.phone)
         db.add(user)
+    user.name = body.name
+    user.blood_group = body.blood_group
+    user.home_address = body.home_address
+    user.token_hash = hash_token(token)
     db.commit()
-    return UserCreated(id=user.id, name=user.name, phone=user.phone, token=token)
+    return UserCreated(**_out(user).model_dump(), token=token)
+
+
+def _out(user: User) -> UserOut:
+    return UserOut(id=user.id, name=user.name, phone=user.phone,
+                   blood_group=user.blood_group or "", home_address=user.home_address or "")
 
 
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(current_user)):
-    return UserOut(id=user.id, name=user.name, phone=user.phone)
+    return _out(user)
 
 
 @router.get("/contacts", response_model=list[ContactOut])

@@ -47,7 +47,9 @@ def _start(db: Session, user: User, body: SessionStart) -> SessionOut:
     where = f" Current location: {maps_link(body.start.lat, body.start.lng)} ." if body.start else ""
     if body.mode == "sos":
         msg = (f"SOS from {user.name} via Garuda. She needs help NOW.{where} "
-               f"Live tracking: {link} . Call her: {user.phone}. Police: 112")
+               f"Live tracking: {link} . Call her: {user.phone}."
+               + (f" Blood group: {user.blood_group}." if user.blood_group else "")
+               + " Police: 112")
     else:
         dest = f" to {body.destination_label}" if body.destination_label else ""
         msg = f"{user.name} started a trip{dest} and is sharing live location with you: {link}"
